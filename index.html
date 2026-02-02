@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mental Health Nursing Quiz (1–60)</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background: #0b1220; color: #e8eefc; }
+    header { padding: 20px 16px; background: #0f1a33; border-bottom: 1px solid #1f2b4a; }
+    header h1 { margin: 0 0 6px; font-size: 18px; }
+    header p { margin: 0; opacity: .85; font-size: 13px; }
+    main { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .toolbar {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      padding: 12px; background: #0f1a33; border: 1px solid #1f2b4a; border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .toolbar input {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid #1f2b4a;
+      background: #0b1220; color: #e8eefc; min-width: 220px;
+    }
+    .toolbar button {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid #1f2b4a;
+      background: #1b2b55; color: #e8eefc; cursor: pointer;
+    }
+    .toolbar button:hover { filter: brightness(1.08); }
+    .pill { font-size: 12px; padding: 6px 10px; border: 1px solid #1f2b4a; border-radius: 999px; opacity: .95;}
+    .card {
+      background: #0f1a33; border: 1px solid #1f2b4a; border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .qhead { display:flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .qnum { font-weight: 700; }
+    .qtype { font-size: 12px; opacity: .85; }
+    .qtext { margin: 10px 0 12px; line-height: 1.35; }
+    .options { display: grid; gap: 8px; }
+    label.opt {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 10px; border-radius: 12px; border: 1px solid #1f2b4a;
+      background: #0b1220;
+      cursor: pointer;
+    }
+    label.opt:hover { border-color: #2f4a86; }
+    .opt input { margin-top: 3px; }
+    .opt .letter { font-weight: 700; min-width: 18px; }
+    .actions { display:flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .actions button {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid #1f2b4a;
+      background: #1b2b55; color: #e8eefc; cursor: pointer;
+    }
+    .actions button.secondary { background: transparent; }
+    .feedback {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      border: 1px solid #1f2b4a; background: #0b1220;
+      display:none;
+    }
+    .feedback.good { border-color: #2b8a3e; }
+    .feedback.bad { border-color: #b23b3b; }
+    .feedback h4 { margin: 0 0 6px; }
+    .feedback p { margin: 6px 0; line-height: 1.35; }
+    .legend { margin-top: 10px; display:flex; gap: 10px; flex-wrap: wrap; font-size: 12px; opacity: .9; }
+    .tag { padding: 4px 8px; border-radius: 999px; border: 1px solid #1f2b4a; }
+    .correct { outline: 2px solid #2b8a3e; }
+    .wrong { outline: 2px solid #b23b3b; }
+    .muted { opacity:.85; }
+    .footer { opacity:.8; font-size: 12px; text-align:center; padding: 22px 8px; }
+    a { color: #9cc2ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mental Health Nursing Interactive Quiz (Questions 1–60)</h1>
+    <p>Choose answers, then click <b>Check Answer</b> to reveal correctness + rationale. Supports Select-All-That-Apply questions.</p>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <input id="search" placeholder="Search (e.g., 'ECT', 'lithium', 'suicide')..." />
+      <button id="expandAll">Expand All Feedback</button>
+      <button id="collapseAll">Collapse All Feedback</button>
+      <button id="resetAll" class="secondary">Reset All</button>
+      <span class="pill" id="scorePill">Score: 0 / 60 checked</span>
+      <span class="pill" id="checkedPill">Checked: 0</span>
+    </div>
+
+    <div id="quiz"></div>
+
+    <div class="footer">
+      Tip: For Select-All-That-Apply, you must select <b>all</b> correct options and <b>no</b> incorrect ones to be marked correct.
+    </div>
+  </main>
+
+<script>
+/** Utility helpers **/
+const letters = ["A","B","C","D","E","F","G","H"];
+const normalize = arr => [...arr].sort().join(",");
+const $ = sel => document.querySelector(sel);
+const escapeHtml = (s) => s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+/**
+ * Questions format:
+ * id: number
+ * select: "single" | "multi"
+ * prompt: string
+ * options: [{k:"A", text:"..."}, ...]
+ * answer: ["B"] or ["A","C"]
+ * rationale: string
+ */
+const questions = [
+  {
+    id: 1, select: "single",
+    prompt: "A nurse is completing an admission assessment for a client newly diagnosed with major depressive disorder. Which assessment finding best reflects holistic application of the nursing process?",
+    options: [
+      {k:"A", text:"Assessing only current mood and affect"},
+      {k:"B", text:"Asking about sleep patterns and appetite"},
+      {k:"C", text:"Exploring spiritual beliefs and support systems"},
+      {k:"D", text:"Reviewing current medications only"},
+    ],
+    answer: ["C"],
+    rationale: "Holistic assessment includes psychosocial and spiritual dimensions (beliefs, meaning, supports) in addition to physical and emotional data. Option C most clearly reflects whole-person assessment."
+  },
+  {
+    id: 2, select: "multi",
+    prompt: "Which nursing actions demonstrate competent and safe care while protecting client rights in a mental health setting? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Explaining the reason for prescribed medications"},
+      {k:"B", text:"Using restraints as a first-line intervention"},
+      {k:"C", text:"Maintaining client confidentiality"},
+      {k:"D", text:"Obtaining informed consent when required"},
+      {k:"E", text:"Ignoring a client’s refusal of treatment"},
+    ],
+    answer: ["A","C","D"],
+    rationale: "Client rights include informed consent, education, and confidentiality. Restraints are last-resort after least-restrictive interventions. Clients can refuse treatment (with exceptions), so refusal must be addressed—not ignored."
+  },
+  {
+    id: 3, select: "single",
+    prompt: "A client states, “No one cares if I live or die.” What is the nurse’s priority response?",
+    options: [
+      {k:"A", text:"“That’s not true—your family cares about you.”"},
+      {k:"B", text:"“Why do you feel that way?”"},
+      {k:"C", text:"“Tell me more about what you’re feeling right now.”"},
+      {k:"D", text:"“You shouldn’t think like that.”"},
+    ],
+    answer: ["C"],
+    rationale: "Use therapeutic communication: open-ended reflection and exploration of feelings. Avoid reassurance, judgment, or ‘why’ questions that can sound accusatory."
+  },
+  {
+    id: 4, select: "single",
+    prompt: "Which phase of the therapeutic nurse–client relationship focuses on establishing trust and rapport?",
+    options: [
+      {k:"A", text:"Working phase"},
+      {k:"B", text:"Orientation phase"},
+      {k:"C", text:"Termination phase"},
+      {k:"D", text:"Evaluation phase"},
+    ],
+    answer: ["B"],
+    rationale: "Orientation phase establishes roles, boundaries, goals, and builds trust/rapport."
+  },
+  {
+    id: 5, select: "multi",
+    prompt: "Which elements contribute to a safe and therapeutic mental health milieu? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Clear unit rules and expectations"},
+      {k:"B", text:"Consistent staff behavior"},
+      {k:"C", text:"Unrestricted access to personal belongings"},
+      {k:"D", text:"Structured daily activities"},
+      {k:"E", text:"Calm, non-threatening environment"},
+    ],
+    answer: ["A","B","D","E"],
+    rationale: "Milieu safety includes predictable structure, clear rules, consistent limit-setting, and a calm environment. Unrestricted belongings can increase risk (sharps/ligatures/contraband)."
+  },
+  {
+    id: 6, select: "single",
+    prompt: "Which therapy focuses on unconscious conflicts and early childhood experiences?",
+    options: [
+      {k:"A", text:"Behavioral therapy"},
+      {k:"B", text:"Cognitive therapy"},
+      {k:"C", text:"Psychoanalysis"},
+      {k:"D", text:"Group therapy"},
+    ],
+    answer: ["C"],
+    rationale: "Psychoanalysis (psychodynamic) targets unconscious conflicts and early life experiences."
+  },
+  {
+    id: 7, select: "single",
+    prompt: "What is a primary benefit of group therapy for clients with mental health disorders?",
+    options: [
+      {k:"A", text:"Allows complete privacy"},
+      {k:"B", text:"Eliminates need for individual therapy"},
+      {k:"C", text:"Provides peer support and shared experiences"},
+      {k:"D", text:"Focuses only on medication management"},
+    ],
+    answer: ["C"],
+    rationale: "Group therapy offers universality, peer feedback/support, and shared coping strategies."
+  },
+  {
+    id: 8, select: "single",
+    prompt: "A client is scheduled for electroconvulsive therapy (ECT). Which nursing action is most important pre-procedure?",
+    options: [
+      {k:"A", text:"Encourage oral fluids"},
+      {k:"B", text:"Ensure informed consent is signed"},
+      {k:"C", text:"Apply physical restraints"},
+      {k:"D", text:"Provide a high-protein meal"},
+    ],
+    answer: ["B"],
+    rationale: "ECT requires informed consent (and typically NPO beforehand). Consent is a priority safety/legal step."
+  },
+  {
+    id: 9, select: "multi",
+    prompt: "Which nursing interventions are appropriate post-ECT? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Reorient the client frequently"},
+      {k:"B", text:"Monitor vital signs"},
+      {k:"C", text:"Expect permanent memory loss"},
+      {k:"D", text:"Maintain airway patency"},
+      {k:"E", text:"Document seizure duration"},
+    ],
+    answer: ["A","B","D","E"],
+    rationale: "Post-ECT priorities: airway/breathing, VS monitoring, reorientation for confusion, and documentation (including seizure duration). Memory effects are usually temporary, not expected to be permanent."
+  },
+  {
+    id: 10, select: "single",
+    prompt: "A 32-year-old client with bipolar disorder is pacing the unit, speaking rapidly, and refusing redirection. The client states, “I don’t need sleep, I have important work to do!” What is the priority nursing intervention?",
+    options: [
+      {k:"A", text:"Allow the client to continue pacing"},
+      {k:"B", text:"Encourage rest in a quiet environment"},
+      {k:"C", text:"Confront the client about behavior"},
+      {k:"D", text:"Administer PRN medication without explanation"},
+    ],
+    answer: ["B"],
+    rationale: "First-line nursing management for acute mania includes decreasing stimulation and promoting rest/sleep. Medication can be used, but you still explain and use least restrictive approaches."
+  },
+  {
+    id: 11, select: "single",
+    prompt: "A client prescribed phenelzine asks which food should be avoided. Which response by the nurse is correct?",
+    options: [
+      {k:"A", text:"Fresh apples"},
+      {k:"B", text:"Grilled chicken"},
+      {k:"C", text:"Aged cheese"},
+      {k:"D", text:"Steamed vegetables"},
+    ],
+    answer: ["C"],
+    rationale: "Phenelzine is an MAOI; tyramine-rich foods (aged cheeses, cured meats, some fermented foods) can trigger hypertensive crisis."
+  },
+  {
+    id: 12, select: "multi",
+    prompt: "Which findings should the nurse monitor in a client taking a selective serotonin reuptake inhibitor (SSRI)? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Hyponatremia"},
+      {k:"B", text:"Increased platelet aggregation"},
+      {k:"C", text:"Sexual dysfunction"},
+      {k:"D", text:"Gastrointestinal upset"},
+      {k:"E", text:"Risk for bleeding"},
+    ],
+    answer: ["A","C","D","E"],
+    rationale: "SSRIs can cause SIADH/hyponatremia, sexual dysfunction, and GI upset. They can increase bleeding risk by impairing platelet serotonin uptake (so not increased aggregation)."
+  },
+  {
+    id: 13, select: "single",
+    prompt: "A client taking venlafaxine presents with blood pressure of 168/96 mm Hg. What is the nurse’s priority action?",
+    options: [
+      {k:"A", text:"Document the finding"},
+      {k:"B", text:"Administer PRN antihypertensive"},
+      {k:"C", text:"Notify the provider"},
+      {k:"D", text:"Encourage oral fluids"},
+    ],
+    answer: ["C"],
+    rationale: "Venlafaxine (SNRI) can raise BP. A markedly elevated BP requires provider notification and evaluation/adjustment."
+  },
+  {
+    id: 14, select: "single",
+    prompt: "Which statement indicates a client understands teaching about amitriptyline?",
+    options: [
+      {k:"A", text:"“I will avoid foods with tyramine.”"},
+      {k:"B", text:"“I should change positions slowly.”"},
+      {k:"C", text:"“I can stop the medication when I feel better.”"},
+      {k:"D", text:"“I should expect increased energy immediately.”"},
+    ],
+    answer: ["B"],
+    rationale: "Amitriptyline (TCA) can cause orthostatic hypotension and anticholinergic effects—slow position changes are important. Tyramine avoidance is for MAOIs."
+  },
+  {
+    id: 15, select: "multi",
+    prompt: "Which findings suggest serotonin syndrome? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Diarrhea"},
+      {k:"B", text:"Shivering"},
+      {k:"C", text:"Bradycardia"},
+      {k:"D", text:"Hyperreflexia"},
+      {k:"E", text:"Elevated temperature"},
+    ],
+    answer: ["A","B","D","E"],
+    rationale: "Serotonin syndrome: autonomic instability (fever/diaphoresis), neuromuscular hyperactivity (tremor, clonus, hyperreflexia), and GI symptoms (diarrhea). Typically tachycardia, not bradycardia."
+  },
+  {
+    id: 16, select: "single",
+    prompt: "A client taking fluoxetine and St. John’s Wort presents with agitation, diaphoresis, and tremors. What is the priority nursing intervention?",
+    options: [
+      {k:"A", text:"Administer an antipyretic"},
+      {k:"B", text:"Stop serotonergic medications"},
+      {k:"C", text:"Encourage oral hydration"},
+      {k:"D", text:"Reassure the client"},
+    ],
+    answer: ["B"],
+    rationale: "This presentation suggests serotonin syndrome risk from combined serotonergic agents. Priority is stopping serotonergic contributors and escalating care per protocol."
+  },
+  {
+    id: 17, select: "single",
+    prompt: "Which client history would make bupropion contraindicated?",
+    options: [
+      {k:"A", text:"Depression with insomnia"},
+      {k:"B", text:"History of seizure disorder"},
+      {k:"C", text:"Weight gain concerns"},
+      {k:"D", text:"Smoking cessation goals"},
+    ],
+    answer: ["B"],
+    rationale: "Bupropion lowers the seizure threshold and is contraindicated in seizure disorders (also eating disorders)."
+  },
+  {
+    id: 18, select: "multi",
+    prompt: "Which medications should the nurse use caution with when a client is taking an SSRI? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Warfarin"},
+      {k:"B", text:"Ibuprofen"},
+      {k:"C", text:"Acetaminophen"},
+      {k:"D", text:"Aspirin"},
+      {k:"E", text:"Naproxen"},
+    ],
+    answer: ["A","B","D","E"],
+    rationale: "SSRIs increase bleeding risk—caution with anticoagulants (warfarin) and NSAIDs/aspirin. Acetaminophen is not an antiplatelet/NSAID."
+  },
+  {
+    id: 19, select: "single",
+    prompt: "A client taking citalopram reports confusion and muscle weakness. Which lab value is the nurse most concerned about?",
+    options: [
+      {k:"A", text:"Potassium"},
+      {k:"B", text:"Sodium"},
+      {k:"C", text:"Calcium"},
+      {k:"D", text:"Magnesium"},
+    ],
+    answer: ["B"],
+    rationale: "SSRIs can cause SIADH → hyponatremia, which can present with confusion and weakness."
+  },
+  {
+    id: 20, select: "single",
+    prompt: "Which instruction is most important for a client newly prescribed an antidepressant?",
+    options: [
+      {k:"A", text:"“Stop the medication if side effects occur.”"},
+      {k:"B", text:"“It may take several weeks to feel full effects.”"},
+      {k:"C", text:"“You will feel better within 24 hours.”"},
+      {k:"D", text:"“Avoid all physical activity.”"},
+    ],
+    answer: ["B"],
+    rationale: "Therapeutic effect often takes 2–6+ weeks. Stopping abruptly can worsen symptoms or cause withdrawal."
+  },
+  {
+    id: 21, select: "single",
+    prompt: "A client with major depressive disorder states, “I feel empty and disconnected from everything, including God.” Which nursing diagnosis best reflects holistic application of the nursing process?",
+    options: [
+      {k:"A", text:"Disturbed thought processes"},
+      {k:"B", text:"Hopelessness"},
+      {k:"C", text:"Risk for self-directed violence"},
+      {k:"D", text:"Spiritual distress"},
+    ],
+    answer: ["D"],
+    rationale: "The client expresses disruption in faith/meaning and relationship with the sacred—consistent with spiritual distress."
+  },
+  {
+    id: 22, select: "multi",
+    prompt: "Which findings meet diagnostic criteria for major depressive disorder? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Depressed mood for 3 days"},
+      {k:"B", text:"Insomnia and fatigue for 2 weeks"},
+      {k:"C", text:"Anhedonia"},
+      {k:"D", text:"Manic episode last month"},
+      {k:"E", text:"Difficulty concentrating"},
+    ],
+    answer: ["B","C","E"],
+    rationale: "MDD requires ≥2 weeks with symptoms such as sleep disturbance/fatigue, anhedonia, and impaired concentration. A manic episode suggests bipolar disorder, not MDD."
+  },
+  {
+    id: 23, select: "single",
+    prompt: "Which assessment finding most strongly differentiates bipolar disorder from major depressive disorder?",
+    options: [
+      {k:"A", text:"Sleep disturbance"},
+      {k:"B", text:"Feelings of worthlessness"},
+      {k:"C", text:"History of elevated mood with impulsivity"},
+      {k:"D", text:"Psychomotor retardation"},
+    ],
+    answer: ["C"],
+    rationale: "A history of mania/hypomania (elevated mood, impulsivity, decreased need for sleep) differentiates bipolar disorder from unipolar depression."
+  },
+  {
+    id: 24, select: "single",
+    prompt: "A client with bipolar disorder is pacing, intrusive, and speaking rapidly. Which nursing intervention is priority?",
+    options: [
+      {k:"A", text:"Encourage group participation"},
+      {k:"B", text:"Offer frequent choices to increase autonomy"},
+      {k:"C", text:"Reduce environmental stimulation"},
+      {k:"D", text:"Explore feelings about recent stressors"},
+    ],
+    answer: ["C"],
+    rationale: "For acute mania, priority is safety and reducing stimuli to decrease escalation and support behavioral control."
+  },
+  {
+    id: 25, select: "multi",
+    prompt: "Which interventions are appropriate for a client experiencing acute mania? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Provide high-calorie finger foods"},
+      {k:"B", text:"Set firm, consistent limits"},
+      {k:"C", text:"Encourage long group therapy sessions"},
+      {k:"D", text:"Promote rest periods"},
+      {k:"E", text:"Allow unlimited physical activity"},
+    ],
+    answer: ["A","B","D"],
+    rationale: "Manic clients burn calories and can’t sit for meals → finger foods. Limit-setting and rest are key. Avoid long groups and unlimited activity (can escalate)."
+  },
+  {
+    id: 26, select: "single",
+    prompt: "A client admitted for depression suddenly appears cheerful, gives away belongings, and states, “I finally feel at peace.” What is the nurse’s priority interpretation?",
+    options: [
+      {k:"A", text:"Symptoms are improving"},
+      {k:"B", text:"Medication is effective"},
+      {k:"C", text:"Increased suicide risk"},
+      {k:"D", text:"Client has resolved depression"},
+    ],
+    answer: ["C"],
+    rationale: "Sudden calmness, giving away possessions, ‘at peace’ can indicate suicide planning/decision—requires immediate safety assessment."
+  },
+  {
+    id: 27, select: "single",
+    prompt: "A client states, “Everyone would be better off without me.” What is the best nurse response?",
+    options: [
+      {k:"A", text:"“Your family would be devastated.”"},
+      {k:"B", text:"“You’re not thinking clearly right now.”"},
+      {k:"C", text:"“Are you thinking about hurting yourself?”"},
+      {k:"D", text:"“Things will get better with time.”"},
+    ],
+    answer: ["C"],
+    rationale: "Directly assess suicidal ideation when cues are present. It is therapeutic and necessary for safety."
+  },
+  {
+    id: 28, select: "multi",
+    prompt: "Which findings are protective factors against suicide? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Strong social support"},
+      {k:"B", text:"Active substance use"},
+      {k:"C", text:"Effective coping skills"},
+      {k:"D", text:"Regular exercise"},
+      {k:"E", text:"History of previous suicide attempts"},
+    ],
+    answer: ["A","C","D"],
+    rationale: "Protective factors include connectedness/support, coping skills, and health-promoting routines. Substance use and prior attempts increase risk."
+  },
+  {
+    id: 29, select: "single",
+    prompt: "A depressed client reports hopelessness, insomnia, and passive death wishes. Which assessment takes priority using the SEA framework?",
+    options: [
+      {k:"A", text:"Appetite changes"},
+      {k:"B", text:"Energy level"},
+      {k:"C", text:"Suicidal ideation"},
+      {k:"D", text:"Medication adherence"},
+    ],
+    answer: ["C"],
+    rationale: "Safety is first: passive death wishes require direct assessment for suicidal ideation/plan/intent."
+  },
+  {
+    id: 30, select: "single",
+    prompt: "A client from a cultural background that stigmatizes mental illness refuses to discuss suicidal thoughts. What is the nurse’s best action?",
+    options: [
+      {k:"A", text:"Document refusal and discontinue assessment"},
+      {k:"B", text:"Respect silence and avoid further discussion"},
+      {k:"C", text:"Explore beliefs while emphasizing safety"},
+      {k:"D", text:"Notify security immediately"},
+    ],
+    answer: ["C"],
+    rationale: "Use culturally sensitive, trauma-informed exploration while maintaining a safety focus. Don’t drop the assessment when risk is possible."
+  },
+  {
+    id: 31, select: "single",
+    prompt: "A client with acute panic disorder is prescribed alprazolam. Which assessment finding requires immediate nursing intervention?",
+    options: [
+      {k:"A", text:"Reports mild nausea"},
+      {k:"B", text:"History of opioid use disorder"},
+      {k:"C", text:"Blood pressure 118/76 mm Hg"},
+      {k:"D", text:"Takes medication only as needed"},
+    ],
+    answer: ["B"],
+    rationale: "Benzodiazepines carry misuse/overdose risk, especially with substance use disorders and potential co-use with opioids."
+  },
+  {
+    id: 32, select: "multi",
+    prompt: "Which nursing actions are appropriate when caring for a client prescribed lorazepam? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Monitor respiratory rate"},
+      {k:"B", text:"Educate that medication should be used short-term"},
+      {k:"C", text:"Encourage alcohol use to enhance effect"},
+      {k:"D", text:"Assess for dizziness and sedation"},
+      {k:"E", text:"Recommend abrupt discontinuation"},
+    ],
+    answer: ["A","B","D"],
+    rationale: "Lorazepam can cause CNS/respiratory depression and sedation—monitor. Use short-term due to dependence. Avoid alcohol. Taper, don’t abruptly stop."
+  },
+  {
+    id: 33, select: "single",
+    prompt: "Which medication reduces anxiety by potentiating GABA, leading to CNS inhibition?",
+    options: [
+      {k:"A", text:"Buspirone"},
+      {k:"B", text:"Hydroxyzine"},
+      {k:"C", text:"Alprazolam"},
+      {k:"D", text:"Propranolol"},
+    ],
+    answer: ["C"],
+    rationale: "Benzodiazepines (e.g., alprazolam) potentiate GABA-A, increasing inhibitory CNS effects."
+  },
+  {
+    id: 34, select: "single",
+    prompt: "A client with PTSD reports frequent nightmares and poor sleep. Which medication would the nurse anticipate as most appropriate?",
+    options: [
+      {k:"A", text:"Atenolol"},
+      {k:"B", text:"Hydroxyzine"},
+      {k:"C", text:"Prazosin"},
+      {k:"D", text:"Buspirone"},
+    ],
+    answer: ["C"],
+    rationale: "Prazosin (alpha-1 blocker) is commonly used to reduce PTSD-related nightmares and improve sleep."
+  },
+  {
+    id: 35, select: "multi",
+    prompt: "Which medications require the nurse to monitor blood pressure prior to administration? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Propranolol"},
+      {k:"B", text:"Prazosin"},
+      {k:"C", text:"Buspirone"},
+      {k:"D", text:"Atenolol"},
+      {k:"E", text:"Hydroxyzine"},
+    ],
+    answer: ["A","B","D"],
+    rationale: "Beta blockers (propranolol, atenolol) and prazosin can lower BP—check BP to prevent hypotension."
+  },
+  {
+    id: 36, select: "single",
+    prompt: "A client with generalized anxiety disorder wants a medication that is non-addictive and safe for long-term use. Which medication best meets this goal?",
+    options: [
+      {k:"A", text:"Diazepam"},
+      {k:"B", text:"Alprazolam"},
+      {k:"C", text:"Buspirone"},
+      {k:"D", text:"Hydroxyzine"},
+    ],
+    answer: ["C"],
+    rationale: "Buspirone is non-benzodiazepine, non-addictive, and appropriate for long-term GAD management (requires scheduled dosing)."
+  },
+  {
+    id: 37, select: "single",
+    prompt: "Which client statement indicates correct understanding of buspirone therapy?",
+    options: [
+      {k:"A", text:"“I’ll take it only when I feel anxious.”"},
+      {k:"B", text:"“I should feel relief within an hour.”"},
+      {k:"C", text:"“I need to take this medication every day.”"},
+      {k:"D", text:"“This medication works best short-term.”"},
+    ],
+    answer: ["C"],
+    rationale: "Buspirone must be taken consistently (scheduled). It has delayed onset (often 2–4+ weeks)."
+  },
+  {
+    id: 38, select: "multi",
+    prompt: "Which nursing interventions are appropriate for a client prescribed hydroxyzine? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Encourage increased oral fluids"},
+      {k:"B", text:"Monitor for sedation"},
+      {k:"C", text:"Assess for dry mouth"},
+      {k:"D", text:"Monitor INR levels"},
+      {k:"E", text:"Educate about addiction risk"},
+    ],
+    answer: ["A","B","C"],
+    rationale: "Hydroxyzine is an antihistamine—can cause sedation and anticholinergic effects (dry mouth). Encourage fluids. It’s not addictive and doesn’t require INR monitoring."
+  },
+  {
+    id: 39, select: "single",
+    prompt: "A client receiving diazepam becomes increasingly drowsy with shallow respirations. What is the priority nursing action?",
+    options: [
+      {k:"A", text:"Reassure the client"},
+      {k:"B", text:"Hold the medication"},
+      {k:"C", text:"Encourage deep breathing"},
+      {k:"D", text:"Notify the provider immediately"},
+    ],
+    answer: ["D"],
+    rationale: "Shallow respirations suggest respiratory depression—this is urgent. Stop further dosing and notify provider/rapid response per policy; airway/respiratory support may be needed."
+  },
+  {
+    id: 40, select: "single",
+    prompt: "A client with PTSD and alcohol use disorder requests benzodiazepines for anxiety. What is the best nursing response?",
+    options: [
+      {k:"A", text:"Administer medication as prescribed"},
+      {k:"B", text:"Educate about short-term use only"},
+      {k:"C", text:"Advocate for alternative non-addictive treatments"},
+      {k:"D", text:"Refuse medication and document"},
+    ],
+    answer: ["C"],
+    rationale: "With SUD, benzodiazepines increase misuse/overdose risk. Advocate for safer alternatives (therapy, SSRIs/SNRIs, prazosin for nightmares, buspirone, hydroxyzine as appropriate)."
+  },
+  {
+    id: 41, select: "single",
+    prompt: "A client experiencing a situational crisis states, “I can’t think straight. Everything feels out of control.” What is the priority nursing action?",
+    options: [
+      {k:"A", text:"Encourage the client to explore long-term coping strategies"},
+      {k:"B", text:"Assist the client to identify immediate needs and supports"},
+      {k:"C", text:"Provide education about the stages of crisis"},
+      {k:"D", text:"Administer prescribed anxiolytic medication"},
+    ],
+    answer: ["B"],
+    rationale: "Crisis intervention is focused on immediate stabilization: identify current stressor, immediate needs, safety, and supports."
+  },
+  {
+    id: 42, select: "multi",
+    prompt: "Which findings are consistent with an acute crisis response? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Difficulty processing information"},
+      {k:"B", text:"Disorganized thinking"},
+      {k:"C", text:"Improved problem-solving ability"},
+      {k:"D", text:"Heightened sensitivity to noise and light"},
+      {k:"E", text:"Hypervigilance"},
+    ],
+    answer: ["A","B","D","E"],
+    rationale: "Acute crisis often impairs cognition/problem-solving and increases arousal (sensory sensitivity, hypervigilance)."
+  },
+  {
+    id: 43, select: "single",
+    prompt: "A 19-year-old client experiencing distress after leaving home for college is most likely experiencing which type of crisis?",
+    options: [
+      {k:"A", text:"Adventitious"},
+      {k:"B", text:"Situational"},
+      {k:"C", text:"Maturational"},
+      {k:"D", text:"Traumatic"},
+    ],
+    answer: ["C"],
+    rationale: "Leaving home for college is a developmental life transition—maturational (developmental) crisis."
+  },
+  {
+    id: 44, select: "single",
+    prompt: "A trauma survivor becomes visibly anxious during an assessment. Which nursing intervention best reflects a trauma-informed approach?",
+    options: [
+      {k:"A", text:"Continue assessment to maintain structure"},
+      {k:"B", text:"Redirect the client’s behavior"},
+      {k:"C", text:"Ask permission before proceeding"},
+      {k:"D", text:"Encourage emotional expression"},
+    ],
+    answer: ["C"],
+    rationale: "Trauma-informed care emphasizes choice, collaboration, safety, and empowerment—asking permission helps restore control."
+  },
+  {
+    id: 45, select: "multi",
+    prompt: "Which nursing interventions are appropriate for a client with PTSD? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Encourage grounding techniques"},
+      {k:"B", text:"Minimize environmental triggers"},
+      {k:"C", text:"Avoid discussing trauma history"},
+      {k:"D", text:"Promote predictable routines"},
+      {k:"E", text:"Use sudden touch to redirect behavior"},
+    ],
+    answer: ["A","B","D"],
+    rationale: "PTSD care: grounding, minimizing triggers, and predictable routines. Avoid sudden touch (can trigger). Trauma discussion may be appropriate with consent and timing—not universally avoided."
+  },
+  {
+    id: 46, select: "single",
+    prompt: "A client with generalized anxiety disorder reports muscle tension, restlessness, and difficulty concentrating. What is the priority nursing intervention?",
+    options: [
+      {k:"A", text:"Teach cognitive restructuring techniques"},
+      {k:"B", text:"Encourage relaxation and breathing exercises"},
+      {k:"C", text:"Explore childhood stressors"},
+      {k:"D", text:"Refer for long-term psychotherapy"},
+    ],
+    answer: ["B"],
+    rationale: "Immediate symptom management: relaxation, diaphragmatic breathing, grounding. Other therapies are helpful but not the immediate priority."
+  },
+  {
+    id: 47, select: "single",
+    prompt: "Which nursing statement best demonstrates therapeutic care for a client with obsessive-compulsive disorder?",
+    options: [
+      {k:"A", text:"“You must stop these behaviors immediately.”"},
+      {k:"B", text:"“Your rituals are irrational.”"},
+      {k:"C", text:"“Let’s set a time limit for the ritual today.”"},
+      {k:"D", text:"“Avoid performing the ritual altogether.”"},
+    ],
+    answer: ["C"],
+    rationale: "Therapeutic approach: reduce ritual time gradually while acknowledging anxiety; avoid shaming or abrupt prevention without support."
+  },
+  {
+    id: 48, select: "multi",
+    prompt: "Which interventions align with evidence-based nursing care for OCD? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Provide structured routines"},
+      {k:"B", text:"Prevent all compulsive behaviors"},
+      {k:"C", text:"Encourage verbalization of anxiety"},
+      {k:"D", text:"Set realistic limits on rituals"},
+      {k:"E", text:"Use punishment for noncompliance"},
+    ],
+    answer: ["A","C","D"],
+    rationale: "Structure, anxiety verbalization, and gradual limit-setting are supportive. Abruptly preventing all compulsions increases distress; punishment is inappropriate."
+  },
+  {
+    id: 49, select: "single",
+    prompt: "A client with anxiety reports insomnia, racing thoughts, and chest tightness. Which assessment is the priority?",
+    options: [
+      {k:"A", text:"Sleep hygiene practices"},
+      {k:"B", text:"Coping mechanisms"},
+      {k:"C", text:"Presence of suicidal ideation"},
+      {k:"D", text:"Medication compliance"},
+    ],
+    answer: ["C"],
+    rationale: "Safety first: screen for suicidal ideation when significant distress symptoms are present."
+  },
+  {
+    id: 50, select: "single",
+    prompt: "A client from a culture that discourages emotional expression presents in crisis but minimizes distress. What is the nurse’s best action?",
+    options: [
+      {k:"A", text:"Accept the client’s report and avoid further assessment"},
+      {k:"B", text:"Encourage emotional expression using culturally respectful approaches"},
+      {k:"C", text:"Focus only on physical symptoms"},
+      {k:"D", text:"Delay intervention until the client verbalizes distress"},
+    ],
+    answer: ["B"],
+    rationale: "Use culturally sensitive strategies (normalize, offer choices, use indirect prompts) while still assessing and intervening appropriately."
+  },
+  {
+    id: 51, select: "single",
+    prompt: "A client taking lithium for acute mania presents with coarse hand tremors, confusion, and nausea. What is the priority nursing action?",
+    options: [
+      {k:"A", text:"Administer propranolol"},
+      {k:"B", text:"Encourage oral fluids"},
+      {k:"C", text:"Hold the lithium and notify the provider"},
+      {k:"D", text:"Reassure the client this is expected"},
+    ],
+    answer: ["C"],
+    rationale: "Coarse tremor, confusion, and GI symptoms suggest lithium toxicity. Hold the dose and notify the provider immediately."
+  },
+  {
+    id: 52, select: "multi",
+    prompt: "Which nursing interventions are appropriate for a client prescribed lithium? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Monitor renal function"},
+      {k:"B", text:"Encourage consistent sodium intake"},
+      {k:"C", text:"Restrict fluid intake"},
+      {k:"D", text:"Monitor thyroid function"},
+      {k:"E", text:"Teach signs of lithium toxicity"},
+    ],
+    answer: ["A","B","D","E"],
+    rationale: "Lithium can affect kidneys and thyroid. Stable sodium/fluid intake helps maintain therapeutic level. Teach toxicity signs. Do not restrict fluids (dehydration increases toxicity)."
+  },
+  {
+    id: 53, select: "single",
+    prompt: "Which lithium level is therapeutic for acute mania?",
+    options: [
+      {k:"A", text:"0.2–0.4 mEq/L"},
+      {k:"B", text:"0.4–1.0 mEq/L"},
+      {k:"C", text:"0.8–1.4 mEq/L"},
+      {k:"D", text:"1.5–2.0 mEq/L"},
+    ],
+    answer: ["C"],
+    rationale: "Typical therapeutic range: ~0.6–1.2 mEq/L (maintenance), and can be ~0.8–1.4 mEq/L for acute mania depending on reference/policy."
+  },
+  {
+    id: 54, select: "single",
+    prompt: "A client on lithium develops vomiting and diarrhea related to gastroenteritis. What is the nurse’s priority concern?",
+    options: [
+      {k:"A", text:"Reduced lithium absorption"},
+      {k:"B", text:"Risk for dehydration and lithium toxicity"},
+      {k:"C", text:"Decreased medication effectiveness"},
+      {k:"D", text:"Temporary GI irritation"},
+    ],
+    answer: ["B"],
+    rationale: "Vomiting/diarrhea → fluid/sodium loss → increased lithium level and toxicity risk."
+  },
+  {
+    id: 55, select: "multi",
+    prompt: "Which findings require immediate provider notification for a client taking lamotrigine? (Select all that apply.)",
+    options: [
+      {k:"A", text:"New-onset rash"},
+      {k:"B", text:"Headache"},
+      {k:"C", text:"Double vision"},
+      {k:"D", text:"Fever with skin peeling"},
+      {k:"E", text:"Mild nausea"},
+    ],
+    answer: ["A","D"],
+    rationale: "Lamotrigine can cause serious rash (SJS/TEN). Any new rash and systemic symptoms like fever/skin peeling require urgent notification."
+  },
+  {
+    id: 56, select: "single",
+    prompt: "A client taking valproate presents with bruising and petechiae. Which lab value is the nurse most concerned about?",
+    options: [
+      {k:"A", text:"Sodium"},
+      {k:"B", text:"Platelet count"},
+      {k:"C", text:"Thyroid levels"},
+      {k:"D", text:"Lithium level"},
+    ],
+    answer: ["B"],
+    rationale: "Valproate can cause thrombocytopenia and bleeding tendencies; bruising/petechiae suggest low platelets."
+  },
+  {
+    id: 57, select: "single",
+    prompt: "Which medication is most appropriate for treating the depressive phase of bipolar disorder?",
+    options: [
+      {k:"A", text:"Lithium"},
+      {k:"B", text:"Carbamazepine"},
+      {k:"C", text:"Quetiapine"},
+      {k:"D", text:"Valproate"},
+    ],
+    answer: ["C"],
+    rationale: "Quetiapine has evidence/indications for bipolar depression (also helps with sleep). Mood stabilizers help overall but quetiapine is a key option for depressive phase."
+  },
+  {
+    id: 58, select: "single",
+    prompt: "A client’s lithium level is 2.8 mEq/L with decreased level of consciousness. What intervention should the nurse anticipate?",
+    options: [
+      {k:"A", text:"Oral hydration"},
+      {k:"B", text:"Mannitol administration"},
+      {k:"C", text:"Hemodialysis"},
+      {k:"D", text:"Propranolol therapy"},
+    ],
+    answer: ["C"],
+    rationale: "Severe lithium toxicity (high level + neuro symptoms) often requires hemodialysis."
+  },
+  {
+    id: 59, select: "multi",
+    prompt: "Which nursing actions are appropriate for a client prescribed carbamazepine? (Select all that apply.)",
+    options: [
+      {k:"A", text:"Monitor platelet levels"},
+      {k:"B", text:"Assess for vertigo and nystagmus"},
+      {k:"C", text:"Encourage sunlight exposure"},
+      {k:"D", text:"Monitor for signs of bleeding"},
+      {k:"E", text:"Restrict dietary sodium"},
+    ],
+    answer: ["A","B","D"],
+    rationale: "Carbamazepine can cause blood dyscrasias (including thrombocytopenia) and CNS effects (dizziness, nystagmus). Monitor bleeding signs. Sodium restriction is not standard teaching."
+  },
+  {
+    id: 60, select: "single",
+    prompt: "A client stabilized on lithium states, “I’ve been sweating a lot since starting a new workout routine.” What is the nurse’s best response?",
+    options: [
+      {k:"A", text:"“That means the medication is working.”"},
+      {k:"B", text:"“Increase your fluid and sodium intake.”"},
+      {k:"C", text:"“Stop exercising immediately.”"},
+      {k:"D", text:"“Reduce your lithium dose.”"},
+    ],
+    answer: ["B"],
+    rationale: "Sweating increases fluid/sodium loss, raising lithium levels. Teach maintaining hydration and consistent sodium intake; dose changes are provider-directed."
+  },
+];
+
+/** Rendering **/
+const quizEl = document.getElementById("quiz");
+
+function renderQuiz(list = questions) {
+  quizEl.innerHTML = "";
+  list.forEach(q => {
+    const card = document.createElement("section");
+    card.className = "card";
+    card.dataset.qid = q.id;
+
+    const typeLabel = q.select === "multi" ? "Select all that apply" : "Single best answer";
+
+    const optsHtml = q.options.map(opt => {
+      const inputType = q.select === "multi" ? "checkbox" : "radio";
+      const name = `q${q.id}`;
+      const id = `q${q.id}_${opt.k}`;
+      return `
+        <label class="opt" for="${id}">
+          <input type="${inputType}" id="${id}" name="${name}" value="${opt.k}" />
+          <div>
+            <div><span class="letter">${opt.k}.</span> ${escapeHtml(opt.text)}</div>
+          </div>
+        </label>
+      `;
+    }).join("");
+
+    card.innerHTML = `
+      <div class="qhead">
+        <div class="qnum">Question ${q.id}</div>
+        <div class="qtype muted">${typeLabel}</div>
+      </div>
+      <div class="qtext">${escapeHtml(q.prompt)}</div>
+      <div class="options">${optsHtml}</div>
+
+      <div class="actions">
+        <button type="button" class="checkBtn">Check Answer</button>
+        <button type="button" class="clearBtn secondary">Clear</button>
+      </div>
+
+      <div class="feedback" aria-live="polite">
+        <h4 class="resultTitle"></h4>
+        <p><b>Correct answer(s):</b> <span class="correctAns"></span></p>
+        <p><b>Rationale:</b> <span class="rationale"></span></p>
+        <div class="legend">
+          <span class="tag">Green outline = correct option</span>
+          <span class="tag">Red outline = incorrect option you selected</span>
+        </div>
+      </div>
+    `;
+    quizEl.appendChild(card);
+  });
+
+  attachHandlers();
+  updateScorePills();
+}
+
+function getSelected(qid, selectType) {
+  const card = document.querySelector(`.card[data-qid="${qid}"]`);
+  const inputs = [...card.querySelectorAll(`input[name="q${qid}"]`)];
+  const selected = inputs.filter(i => i.checked).map(i => i.value);
+  // For single, normalize to at most one
+  return selectType === "single" ? (selected[0] ? [selected[0]] : []) : selected;
+}
+
+function clearHighlights(card) {
+  card.querySelectorAll("label.opt").forEach(l => l.classList.remove("correct","wrong"));
+}
+
+function highlight(card, correctSet, selectedSet) {
+  const labels = [...card.querySelectorAll("label.opt")];
+  labels.forEach(lab => {
+    const input = lab.querySelector("input");
+    const v = input.value;
+    if (correctSet.has(v)) lab.classList.add("correct");
+    // wrong = selected but not correct
+    if (selectedSet.has(v) && !correctSet.has(v)) lab.classList.add("wrong");
+  });
+}
+
+function isCorrect(selected, answer) {
+  return normalize(selected) === normalize(answer);
+}
+
+function checkQuestion(q) {
+  const card = document.querySelector(`.card[data-qid="${q.id}"]`);
+  const selected = getSelected(q.id, q.select);
+  const feedback = card.querySelector(".feedback");
+  const title = card.querySelector(".resultTitle");
+  const correctAns = card.querySelector(".correctAns");
+  const rationale = card.querySelector(".rationale");
+
+  clearHighlights(card);
+
+  const correctSet = new Set(q.answer);
+  const selectedSet = new Set(selected);
+
+  // highlight correct and wrong selections
+  highlight(card, correctSet, selectedSet);
+
+  const ok = isCorrect(selected, q.answer);
+
+  feedback.style.display = "block";
+  feedback.classList.toggle("good", ok);
+  feedback.classList.toggle("bad", !ok);
+
+  title.textContent = ok ? "✅ Correct" : "❌ Incorrect";
+  correctAns.textContent = q.answer.join(", ");
+  rationale.textContent = q.rationale;
+
+  // mark as checked for scoring
+  card.dataset.checked = "true";
+  updateScorePills();
+}
+
+function clearQuestion(qid) {
+  const card = document.querySelector(`.card[data-qid="${qid}"]`);
+  const inputs = [...card.querySelectorAll(`input[name="q${qid}"]`)];
+  inputs.forEach(i => i.checked = false);
+  clearHighlights(card);
+  const feedback = card.querySelector(".feedback");
+  feedback.style.display = "none";
+  feedback.classList.remove("good","bad");
+  card.dataset.checked = "false";
+  updateScorePills();
+}
+
+function attachHandlers() {
+  document.querySelectorAll(".card").forEach(card => {
+    const qid = Number(card.dataset.qid);
+    const q = questions.find(x => x.id === qid);
+
+    card.querySelector(".checkBtn").addEventListener("click", () => checkQuestion(q));
+    card.querySelector(".clearBtn").addEventListener("click", () => clearQuestion(qid));
+  });
+}
+
+function updateScorePills() {
+  let checked = 0;
+  let correct = 0;
+
+  document.querySelectorAll(".card").forEach(card => {
+    if (card.dataset.checked === "true") {
+      checked++;
+      const qid = Number(card.dataset.qid);
+      const q = questions.find(x => x.id === qid);
+      const selected = getSelected(qid, q.select);
+      if (isCorrect(selected, q.answer)) correct++;
+    }
+  });
+
+  $("#scorePill").textContent = `Score: ${correct} / ${checked} checked`;
+  $("#checkedPill").textContent = `Checked: ${checked}`;
+}
+
+/** Toolbar actions **/
+$("#expandAll").addEventListener("click", () => {
+  document.querySelectorAll(".card").forEach(card => {
+    const qid = Number(card.dataset.qid);
+    const q = questions.find(x => x.id === qid);
+    // only expand if they've checked at least once OR if they have a selection (nice UX)
+    const selected = getSelected(qid, q.select);
+    if (card.dataset.checked === "true" || selected.length) {
+      checkQuestion(q);
+    }
+  });
+});
+
+$("#collapseAll").addEventListener("click", () => {
+  document.querySelectorAll(".card .feedback").forEach(f => f.style.display = "none");
+});
+
+$("#resetAll").addEventListener("click", () => {
+  document.querySelectorAll(".card").forEach(card => {
+    const qid = Number(card.dataset.qid);
+    clearQuestion(qid);
+  });
+  $("#search").value = "";
+  renderQuiz(questions);
+});
+
+$("#search").addEventListener("input", (e) => {
+  const term = e.target.value.trim().toLowerCase();
+  if (!term) return renderQuiz(questions);
+  const filtered = questions.filter(q =>
+    q.prompt.toLowerCase().includes(term) ||
+    q.options.some(o => o.text.toLowerCase().includes(term)) ||
+    q.rationale.toLowerCase().includes(term)
+  );
+  renderQuiz(filtered);
+});
+
+/** Initial render **/
+renderQuiz(questions);
+</script>
+</body>
+</html>
